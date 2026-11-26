@@ -87,23 +87,40 @@ class LLMRouterTests(unittest.IsolatedAsyncioTestCase):
         rendered = format_telegram_html("1. **Остановись.** И *подыши*, `2 * 3 < 7`")
         self.assertEqual(rendered, "1. <b>Остановись.</b> И <i>подыши</i>, <code>2 * 3 &lt; 7</code>")
 
-    def test_koyeb_public_domain_autodetects_webhook(self) -> None:
-        env = {
-            "BOT_TOKEN": "123:ABC",
-            "GROQ_API_KEY": "gsk_test",
-            "KOYEB_PUBLIC_DOMAIN": "my-bot.koyeb.app",
-            "PORT": "8000",
-        }
-        with tempfile.TemporaryDirectory() as tmpdir, patch.dict(os.environ, env, clear=True):
-            old_cwd = os.getcwd()
-            try:
-                os.chdir(tmpdir)
-                settings = load_settings(require_bot_token=True)
-            finally:
-                os.chdir(old_cwd)
-        self.assertEqual(settings.webhook_url, "https://my-bot.koyeb.app")
-        self.assertEqual(settings.port, 8000)
-        self.assertIsNotNone(settings.webhook_secret)
+    def test_cloud_env_autodetects_webhook(self) -> None:
+        cases = [
+            (
+                {
+                    "BOT_TOKEN": "123:ABC",
+                    "GROQ_API_KEY": "gsk_test",
+                    "RENDER_EXTERNAL_URL": "https://student-helper.onrender.com/",
+                    "PORT": "10000",
+                },
+                "https://student-helper.onrender.com",
+                10000,
+            ),
+            (
+                {
+                    "BOT_TOKEN": "123:ABC",
+                    "GROQ_API_KEY": "gsk_test",
+                    "KOYEB_PUBLIC_DOMAIN": "my-bot.koyeb.app",
+                    "PORT": "8000",
+                },
+                "https://my-bot.koyeb.app",
+                8000,
+            ),
+        ]
+        for env, expected_url, expected_port in cases:
+            with tempfile.TemporaryDirectory() as tmpdir, patch.dict(os.environ, env, clear=True):
+                old_cwd = os.getcwd()
+                try:
+                    os.chdir(tmpdir)
+                    settings = load_settings(require_bot_token=True)
+                finally:
+                    os.chdir(old_cwd)
+            self.assertEqual(settings.webhook_url, expected_url)
+            self.assertEqual(settings.port, expected_port)
+            self.assertIsNotNone(settings.webhook_secret)
 
 
 if __name__ == "__main__":

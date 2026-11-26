@@ -48,8 +48,11 @@ def load_settings(require_bot_token: bool = True) -> Settings:
 
     webhook_url = os.getenv("WEBHOOK_URL", "").strip().rstrip("/") or None
     if not webhook_url:
+        render_url = os.getenv("RENDER_EXTERNAL_URL", "").strip().rstrip("/")
         koyeb_domain = os.getenv("KOYEB_PUBLIC_DOMAIN", "").strip().strip("/")
-        if koyeb_domain:
+        if render_url:
+            webhook_url = render_url
+        elif koyeb_domain:
             webhook_url = f"https://{koyeb_domain}"
 
     webhook_path = os.getenv("WEBHOOK_PATH", "/webhook").strip() or "/webhook"
